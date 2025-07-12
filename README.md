@@ -1,11 +1,9 @@
 # NeuralODE
 
-## Quick Start
+p1: Neural Network for ODE
 
-We will use conda to control virtual environment.
+## Team
 
-```sh
-conda create -n neural_ode python=3.8
-conda activate neural_ode
-pip install -r requirements.txt
-```
+- Sun Zhengjia
+- Tang Jingfan
+- Zuo Tianyou
