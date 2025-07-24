@@ -22,7 +22,9 @@ pip install -r requirements.txt
 
 ```shell
 chmod +x drive
-./drive --help //get help message
+./drive --help             # get help
+./drive 2.0 0.5 0.2        # no plot
+./drive 2.0 0.5 0.2 --plot # plot
 ```
 
 ## Result
@@ -39,6 +41,10 @@ We choose 4 traditional methods
 - Adams-Moulton
 
 comparing to NN (Neural Network).
+
+### Img
+
+You can see the plot in dir `img`.
 
 ## Team
 
