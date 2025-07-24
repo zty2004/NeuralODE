@@ -30,10 +30,12 @@ $\mathbf{y}^{(k+1)} = \mathbf{y}^{(k)}-\mathbf{J}^{-1}(\mathbf{y}^{(k)})\mathbf{
 
 We can get 
 
-$$\mathbf{J}^{-1} = \begin{pmatrix}
+$$
+\mathbf{J}^{-1} = \begin{pmatrix}
     -\frac{1}{x} & -1\\
     1 & 0
-\end{pmatrix}$$
+\end{pmatrix}
+$$
 
 so that 
 
