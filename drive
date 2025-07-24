@@ -1,0 +1,65 @@
+#!/bin/bash
+
+OUTPUT_DIR="./outputs"
+PLOT_FLAG=""
+SOLVERS=("ab" "adaptive_rk" "am" "mlp" "rk4")
+
+show_help() {
+    echo "Usage: $0 x0 y0 y0_prime [--plot]"
+    echo "Example: $0 2.0 0.5 0.2"
+    echo "Example: $0 2.0 0.5 0.2 --plot"
+    exit 1
+}
+
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+    show_help
+fi
+
+if [ "$1" == "--help" ]; then
+    show_help
+fi
+
+x0=$1
+y0=$2
+y0_prime=$3
+
+if [ "$#" -eq 4 ]; then
+    if [ "$4" == "--plot" ]; then
+        PLOT_FLAG="--plot"
+    else
+        echo "Error: Unknown option $4"
+        show_help
+    fi
+fi
+
+TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+OUTPUT_FILE="${OUTPUT_DIR}/results_${x0}_${y0}_${y0_prime}_${TIMESTAMP}.csv"
+IMG_DIR="img"
+
+mkdir -p "$OUTPUT_DIR"
+mkdir -p "$IMG_DIR"
+
+for solver in "${SOLVERS[@]}"; do
+    SOLVER_PATH="./experiments/${solver}/${solver}.py"
+    if [ ! -f "$SOLVER_PATH" ]; then
+        echo "Warning: Solver ${solver} not found at ${SOLVER_PATH}" | tee -a "$OUTPUT_FILE"
+        continue
+    fi
+    
+    echo "Running ${solver} with x0=${x0}, y0=${y0}, y0'=${y0_prime} ${PLOT_FLAG}" | tee -a "$OUTPUT_FILE"
+    
+    START_TIME=$(date +%s.%N)
+    
+    if ! python3 "$SOLVER_PATH" "$x0" "$y0" "$y0_prime" $PLOT_FLAG; then
+        echo "Error: ${solver} failed to execute" | tee -a "$OUTPUT_FILE"
+        continue
+    fi
+    
+    END_TIME=$(date +%s.%N)
+    ELAPSED=$(echo "$END_TIME - $START_TIME" | bc)
+    
+    echo "${solver} completed in ${ELAPSED} seconds" | tee -a "$OUTPUT_FILE"
+    echo "-------------------------------------" | tee -a "$OUTPUT_FILE"
+done
+
+echo "All solvers completed. Results saved to ${OUTPUT_FILE}"

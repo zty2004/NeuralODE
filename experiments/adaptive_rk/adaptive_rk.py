@@ -1,11 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import argparse
 
 # define the system of ODEs
 def f(x, y):
     y1, y2 = y
     dy1dx = y2
-    dy2dx = - (1 / x) * y2 - y1
+    dy2dx = -(1 / x) * y2 - y1
     return np.array([dy1dx, dy2dx])
 
 # adaptive RK
@@ -23,6 +24,7 @@ def adaptive_rk45_step(f, x, y, h, tol=1e-6):
 
     error = np.linalg.norm(y_next - z_next)
     return y_next, error
+
 
 # adaptive RK driver
 def integrate_adaptive(f, x0, y0, x_end, h_init=0.05, tol=1e-6, forward=True):
@@ -46,35 +48,47 @@ def integrate_adaptive(f, x0, y0, x_end, h_init=0.05, tol=1e-6, forward=True):
             y = y_temp
             x_values.append(x)
             y_values.append(y)
-            h *= min(2, (tol / error)**0.25)  # Increase h carefully
+            h *= min(2, (tol / error)**0.25) # Increase h carefully
         else:
-            h *= max(0.1, (tol / error)**0.25)  # Reduce h conservatively
+            h *= max(0.1, (tol / error)**0.25) # Reduce h conservatively
 
     return np.array(x_values), np.array(y_values)
 
-# initial condition
-x0 = 2.0
-y0 = np.array([0.5, 0.2])
+def main(x0, y0, y0_prime, plot=False):
+    y_init = np.array([y0, y0_prime])
+    
+    # integrate forward and backward
+    x_fwd, y_fwd = integrate_adaptive(f, x0, y_init, 5.0, h_init=0.05, tol=1e-6, forward=True)
+    x_bwd, y_bwd = integrate_adaptive(f, x0, y_init, 1.0, h_init=0.05, tol=1e-6, forward=False)
+    
+    # merge and sort both directions
+    x_all = np.concatenate((x_bwd[::-1], x_fwd[1:]))
+    y_all = np.concatenate((y_bwd[::-1], y_fwd[1:]))
+    
+    # plot
+    if plot:
+        plt.figure(figsize=(10, 6), dpi=150)
+        plt.xlim(1.0, 5.0)
+        plt.plot(x_all, y_all[:, 0], label='y(x)', color='blue')
+        plt.scatter([x0], [y0], color='red', label=f'Initial Condition (x={x0}, y={y0}, y\'={y0_prime})', zorder=5)
+        plt.xlabel('x')
+        plt.ylabel('y')
+        plt.title('Numerical Solution by Adaptive RK45')
+        plt.grid(True)
+        plt.legend()
+        plt.savefig("./img/adaptive_rk.png")
+        plt.show()
+    
+    return x_all, y_all
 
-# integrate forward and backward
-x_fwd, y_fwd = integrate_adaptive(f, x0, y0, 5.0, h_init=0.05, tol=1e-6, forward=True)
-x_bwd, y_bwd = integrate_adaptive(f, x0, y0, 1.0, h_init=0.05, tol=1e-6, forward=False)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description='Adaptive RK45 ODE solver')
+    parser.add_argument('x0', type=float, help='Initial x value')
+    parser.add_argument('y0', type=float, help='Initial y value')
+    parser.add_argument('y0_prime', type=float, help='Initial y\' value')
+    parser.add_argument('--plot', action='store_true',
+                      help='Enable plotting (disabled by default)')
+    
+    args = parser.parse_args()
 
-# merge and sort both directions
-x_all = np.concatenate((x_bwd[::-1], x_fwd[1:]))
-y_all = np.concatenate((y_bwd[::-1], y_fwd[1:]))
-
-# plot
-plt.figure(figsize=(10, 6), dpi = 150)
-plt.xlim(1.0, 5.0)
-plt.plot(x_all, y_all[:, 0], label='y(x)', color='blue')
-plt.scatter([2.0], [0.5], color='red', label='Initial Condition (x=2, y=0.5)', zorder=5)
-plt.xlabel('x', fontsize=18)
-plt.ylabel('y',  fontsize=18)
-plt.title('Numerical Solution by Adaptive RK.', fontsize=20)
-plt.grid(True)
-plt.xticks(fontsize=16)
-plt.yticks(fontsize=16)
-plt.legend(fontsize=18)
-plt.savefig("./experiments/adaptive_rk/adaptive_rk.png")
-plt.show()
+    main(args.x0, args.y0, args.y0_prime, plot=args.plot)
