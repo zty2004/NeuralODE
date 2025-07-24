@@ -1,13 +1,13 @@
 import sys
 import os
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 from model.mlp import NeuralODE
 from utils.loss import loss_function
 import torch
 import matplotlib.pyplot as plt
 
 # initialize model and optimizer
-model = NeuralODE(input_dim=1, output_dim=1, hidden_dims=[64, 64], activation=torch.nn.Tanh())
+model = NeuralODE(input_dim=1, output_dim=1, hidden_dims=[16, 16], activation=torch.nn.Tanh())
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 
 # define initial condition
@@ -37,12 +37,13 @@ with torch.no_grad():  # Disable gradient tracking for prediction
     y_pred = model(x_train).detach().numpy()  # Model output
 
 # plot
-plt.figure(figsize=(10, 6))
-plt.plot(x_train_eval, y_pred, label='Neural ODE Solution', color='blue')
+plt.figure(figsize=(10, 6), dpi = 150)
+plt.plot(x_train_eval, y_pred, label='y(x)', color='blue')
 plt.scatter([2.0], [0.5], color='red', label='Initial Condition (x=2, y=0.5)', zorder=5)
 plt.xlabel('x')
 plt.ylabel('y')
-plt.title('Neural ODE Solution')
+plt.xlim(1.0, 5.0)
+plt.title('Numerical Solution by Neural Network(MLP)')
 plt.legend()
 plt.grid(True)
 plt.show()
