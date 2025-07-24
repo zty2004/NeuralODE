@@ -2,21 +2,15 @@
 
 We apply Neural Network, specifically MLP to solve ODE, and compare this method with traditional numerical method. 
 
-## MLP method
-
-We use conda to control package version.
+## Install
 
 ```sh
+git clone ssh://git@focs.ji.sjtu.edu.cn:2222/tang_jingfan/NeuralODE.git
 conda create -n neural_ode python=3.8
 conda activate neural_ode
 pip install -r requirements.txt
-python3 experiment/mlp/visualize.py
-```
-
-## RK4 method
-
-```sh
-python3 experiment/rk4/rk4.py
+chmod +x drive
+./drive --help
 ```
 
 ## Team
