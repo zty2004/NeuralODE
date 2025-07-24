@@ -1,8 +1,8 @@
 # NeuralODE
 
-p1: Neural Network for ODE
+We apply Neural Network, specifically MLP to solve ODE, and compare this method with traditional numerical method. 
 
-## Quick Start
+## MLP method
 
 We use conda to control package version.
 
@@ -10,6 +10,13 @@ We use conda to control package version.
 conda create -n neural_ode python=3.8
 conda activate neural_ode
 pip install -r requirements.txt
+python3 experiment/mlp/visualize.py
+```
+
+## RK4 method
+
+```sh
+python3 experiment/rk4/rk4.py
 ```
 
 ## Team
