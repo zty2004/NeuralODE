@@ -17,9 +17,10 @@ def rk4_step(f, x, y, h):
     k4 = f(x + h, y + h * k3)
     return y + h/6 * (k1 + 2*k2 + 2*k3 + k4)
 
-def solve_rk4(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, plot=False):
+def solve_rk4(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, plot=False, stability=False):
     y_init = np.array([y0, y0_prime])
     
+    # Forward integration
     x_fwd = [x0]
     y_fwd = [y_init.copy()]
     x = x0
@@ -31,7 +32,7 @@ def solve_rk4(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, p
         x_fwd.append(x)
         y_fwd.append(y)
 
-    # PA that here we use negative h to find solution when x < 2
+    # Backward integration (using negative h)
     x_bwd = [x0]
     y_bwd = [y_init.copy()]
     x = x0
@@ -44,9 +45,13 @@ def solve_rk4(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, p
         y_bwd.append(y)
 
     # merge and sort both directions
-    x_all = np.array(x_bwd[::-1] + x_fwd[1:]) # Avoid duplicate at x=2.0
+    x_all = np.array(x_bwd[::-1] + x_fwd[1:])  # Avoid duplicate at initial x
     y_all = np.array(y_bwd[::-1] + y_fwd[1:])
     
+    # stability flag for filename
+    stability_str = "_p" if stability else ""
+    
+    # Plotting
     if plot:
         plt.figure(figsize=(10, 6), dpi=150)
         plt.xlim(1.0, 5.0)
@@ -59,7 +64,18 @@ def solve_rk4(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, p
         plt.grid(True)
         plt.legend()
         plt.savefig("./img/rk4.png")
-        plt.show()
+        plt.close()
+    
+    # Save data (always save regardless of plot flag)
+    output_array = np.column_stack([x_all, y_all])
+    np.savetxt(
+        f'./outputs/points/rk4{stability_str}.csv',
+        output_array,
+        delimiter=',',
+        fmt='%.6f',
+        header='x,y0,y0_prime',
+        comments=''
+    )
     
     return x_all, y_all
 
@@ -70,7 +86,15 @@ if __name__ == "__main__":
     parser.add_argument('y0_prime', type=float, help='Initial y\' value')
     parser.add_argument('--plot', action='store_true',
                       help='Enable plotting (disabled by default)')
+    parser.add_argument('--stability', action='store_true',
+                      help='Enable stability analysis (disabled by default)')
     
     args = parser.parse_args()
     
-    solve_rk4(args.x0, args.y0, args.y0_prime, plot=args.plot)
+    solve_rk4(
+        args.x0, 
+        args.y0, 
+        args.y0_prime, 
+        plot=args.plot,
+        stability=args.stability
+    )

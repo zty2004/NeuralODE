@@ -54,7 +54,7 @@ def integrate_adaptive(f, x0, y0, x_end, h_init=0.05, tol=1e-6, forward=True):
 
     return np.array(x_values), np.array(y_values)
 
-def main(x0, y0, y0_prime, plot=False):
+def main(x0, y0, y0_prime, plot=False, stability=False):
     y_init = np.array([y0, y0_prime])
     
     # integrate forward and backward
@@ -64,6 +64,9 @@ def main(x0, y0, y0_prime, plot=False):
     # merge and sort both directions
     x_all = np.concatenate((x_bwd[::-1], x_fwd[1:]))
     y_all = np.concatenate((y_bwd[::-1], y_fwd[1:]))
+    
+    # stability flag for filename
+    stability_str = "_p" if stability else ""
     
     # plot
     if plot:
@@ -77,7 +80,18 @@ def main(x0, y0, y0_prime, plot=False):
         plt.grid(True)
         plt.legend()
         plt.savefig("./img/adaptive_rk.png")
-        plt.show()
+        plt.close()
+    
+    # save data (always save regardless of plot flag)
+    output_array = np.column_stack([x_all, y_all])
+    np.savetxt(
+        f'./outputs/points/adaptive_rk{stability_str}.csv',
+        output_array,
+        delimiter=',',
+        fmt='%.6f',
+        header='x,y0,y0_prime',
+        comments=''
+    )
     
     return x_all, y_all
 
@@ -88,7 +102,15 @@ if __name__ == "__main__":
     parser.add_argument('y0_prime', type=float, help='Initial y\' value')
     parser.add_argument('--plot', action='store_true',
                       help='Enable plotting (disabled by default)')
+    parser.add_argument('--stability', action='store_true',
+                      help='Enable stability analysis (disabled by default)')
     
     args = parser.parse_args()
 
-    main(args.x0, args.y0, args.y0_prime, plot=args.plot)
+    main(
+        args.x0, 
+        args.y0, 
+        args.y0_prime, 
+        plot=args.plot,
+        stability=args.stability
+    )

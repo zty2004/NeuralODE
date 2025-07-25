@@ -41,9 +41,10 @@ def adams_moulton(x, y_pred, y, h, f2, f1, f0):
         iter_num -= 1
     return v
 
-def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, plot=False):
+def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, plot=False, stability=False):
     y_init = np.array([y0, y0_prime])
     
+    # Forward integration
     x_fwd = [x0]
     y_fwd = [y_init.copy()]
     x = x0
@@ -70,6 +71,7 @@ def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
         y_fwd.append(y_corr)
         y = y_corr
 
+    # Backward integration
     x_bwd = [x0]
     y_bwd = [y_init.copy()]
     x = x0
@@ -96,9 +98,14 @@ def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
         y_bwd.append(y_corr)
         y = y_corr
 
+    # Combine results
     x_all = np.array(x_bwd[::-1] + x_fwd[1:])
     y_all = np.array(y_bwd[::-1] + y_fwd[1:])
     
+    # Stability flag for filename
+    stability_str = "_p" if stability else ""
+    
+    # Plotting
     if plot:
         plt.figure(figsize=(10, 6), dpi=150)
         plt.plot(x_all, y_all[:, 0], label='y(x)', color='blue')
@@ -110,7 +117,18 @@ def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
         plt.grid(True)
         plt.legend()
         plt.savefig("./img/am.png")
-        plt.show()
+        plt.close()
+    
+    # Save data (always save regardless of plot flag)
+    output_array = np.column_stack([x_all, y_all])
+    np.savetxt(
+        f'./outputs/points/am{stability_str}.csv',
+        output_array,
+        delimiter=',',
+        fmt='%.6f',
+        header='x,y0,y0_prime',
+        comments=''
+    )
     
     return x_all, y_all
 
@@ -121,7 +139,15 @@ if __name__ == "__main__":
     parser.add_argument('y0_prime', type=float, help='Initial y\' value')
     parser.add_argument('--plot', action='store_true',
                       help='Enable plotting (disabled by default)')
+    parser.add_argument('--stability', action='store_true',
+                      help='Enable stability analysis (disabled by default)')
     
     args = parser.parse_args()
     
-    solve_am(args.x0, args.y0, args.y0_prime, plot=args.plot)
+    solve_am(
+        args.x0, 
+        args.y0, 
+        args.y0_prime, 
+        plot=args.plot,
+        stability=args.stability
+    )

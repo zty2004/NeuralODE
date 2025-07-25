@@ -2,64 +2,126 @@
 
 OUTPUT_DIR="./outputs"
 PLOT_FLAG=""
+RATE_FLAG=""
+STABILITY_FLAG=""
 SOLVERS=("ab" "adaptive_rk" "am" "mlp" "rk4")
 
 show_help() {
-    echo "Usage: $0 x0 y0 y0_prime [--plot]"
-    echo "Example: $0 2.0 0.5 0.2"
-    echo "Example: $0 2.0 0.5 0.2 --plot"
-    exit 1
+    echo "Usage: $0 x0 y0 y0_prime [OPTIONS]"
+    echo "Options:"
+    echo "  --plot       : plot the result"
+    echo "  --rate       : rate the result"
+    echo "  --stability  : stability check"
+    echo "  --help       : this message"
+    echo ""
+    echo "Examples:"
+    echo "  $0 2.0 0.5 0.2"
+    echo "  $0 2.0 0.5 0.2 --plot --rate"
+    echo "  $0 2.0 0.5 0.2 --stability"
+    exit 0
 }
 
-if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-    show_help
-fi
+add_perturbation() {
+    local value=$1
+    local range=$2
+    awk -v val="$value" -v r="$range" 'BEGIN {
+        srand(); 
+        perturbation = val * r * (2 * rand() - 1);
+        printf "%.6f", val + perturbation
+    }'
+}
 
-if [ "$1" == "--help" ]; then
-    show_help
-fi
-
-x0=$1
-y0=$2
-y0_prime=$3
-
-if [ "$#" -eq 4 ]; then
-    if [ "$4" == "--plot" ]; then
-        PLOT_FLAG="--plot"
-    else
-        echo "Error: Unknown option $4"
+validate_arguments() {
+    if [ "$#" -lt 3 ]; then
+        echo "Error: Missing required arguments"
         show_help
+        exit 1
     fi
-fi
 
-TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-OUTPUT_FILE="${OUTPUT_DIR}/results_${x0}_${y0}_${y0_prime}_${TIMESTAMP}.csv"
-IMG_DIR="img"
+    for num in "$1" "$2" "$3"; do
+        if ! [[ $num =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "Error: Invalid number format: $num"
+            exit 1
+        fi
+    done
+}
 
-mkdir -p "$OUTPUT_DIR"
-mkdir -p "$IMG_DIR"
+run_stability_test() {
+    echo "Running stability test for $solver."
+    echo "perturbation: x0=$2, y0=$3, y0'=$4"
+    
+    python3 "./experiments/${solver}/${solver}.py" \
+        "$2" "$3" "$4" \
+        $PLOT_FLAG $STABILITY_FLAG
+}
 
-for solver in "${SOLVERS[@]}"; do
-    SOLVER_PATH="./experiments/${solver}/${solver}.py"
-    if [ ! -f "$SOLVER_PATH" ]; then
-        echo "Warning: Solver ${solver} not found at ${SOLVER_PATH}" | tee -a "$OUTPUT_FILE"
-        continue
+main() {
+    validate_arguments "$@"
+    
+    x0=$1
+    y0=$2
+    y0_prime=$3
+    range=0.01
+    perturbed_x0=$(add_perturbation $x0 $range)
+    perturbed_y0=$(add_perturbation $y0 $range)
+    perturbed_y0_prime=$(add_perturbation $y0_prime $range)
+    shift 3
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --plot)
+                PLOT_FLAG="--plot"
+                ;;
+            --rate)
+                RATE_FLAG="--rate"
+                ;;
+            --stability)
+                STABILITY_FLAG="--stability"
+                ;;
+            --help)
+                show_help
+                ;;
+            *)
+                echo "Error: Unknown option $1"
+                show_help
+                ;;
+        esac
+        shift
+    done
+
+    TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+    OUTPUT_FILE="${OUTPUT_DIR}/results_${x0}_${y0}_${y0_prime}_${TIMESTAMP}.txt"
+    mkdir -p "$OUTPUT_DIR" "${OUTPUT_DIR}/points" "./img"
+
+    for solver in "${SOLVERS[@]}"; do
+        SOLVER_PATH="./experiments/${solver}/${solver}.py"
+        
+        if [ ! -f "$SOLVER_PATH" ]; then
+            echo "Warning: Solver ${solver} not found at ${SOLVER_PATH}" | tee -a "$OUTPUT_FILE"
+            continue
+        fi
+        
+        echo "Running ${solver} with x0=${x0}, y0=${y0}, y0'=${y0_prime}" | tee -a "$OUTPUT_FILE"
+        
+        START_TIME=$(date +%s.%N)
+        python3 "$SOLVER_PATH" "$x0" "$y0" "$y0_prime" $PLOT_FLAG | tee -a "$OUTPUT_FILE"
+        END_TIME=$(date +%s.%N)
+        ELAPSED=$(echo "$END_TIME - $START_TIME" | bc)
+        echo "Execution time: ${ELAPSED} seconds" | tee -a "$OUTPUT_FILE"
+
+        if [ "$STABILITY_FLAG" == "--stability" ]; then
+            run_stability_test "$solver" "$perturbed_x0" "$perturbed_y0" "$perturbed_y0_prime" | tee -a "$OUTPUT_FILE"
+        fi
+
+        echo "-------------------------------------" | tee -a "$OUTPUT_FILE"
+    done
+    if [ "$STABILITY_FLAG" == "--stability" ]; then
+        python3 "./experiments/stability.py"
     fi
-    
-    echo "Running ${solver} with x0=${x0}, y0=${y0}, y0'=${y0_prime} ${PLOT_FLAG}" | tee -a "$OUTPUT_FILE"
-    
-    START_TIME=$(date +%s.%N)
-    
-    if ! python3 "$SOLVER_PATH" "$x0" "$y0" "$y0_prime" $PLOT_FLAG; then
-        echo "Error: ${solver} failed to execute" | tee -a "$OUTPUT_FILE"
-        continue
+    if [ "$RATE_FLAG" == "--rate" ]; then
+        python3 "./experiments/rate.py" "$OUTPUT_FILE"
     fi
-    
-    END_TIME=$(date +%s.%N)
-    ELAPSED=$(echo "$END_TIME - $START_TIME" | bc)
-    
-    echo "${solver} completed in ${ELAPSED} seconds" | tee -a "$OUTPUT_FILE"
-    echo "-------------------------------------" | tee -a "$OUTPUT_FILE"
-done
+    echo "All operations completed. Results saved to ${OUTPUT_DIR} and ./img"
+}
 
-echo "All solvers completed. Results saved to ${OUTPUT_FILE}"
+main "$@"

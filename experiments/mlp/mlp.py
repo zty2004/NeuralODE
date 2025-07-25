@@ -3,11 +3,12 @@ import os
 import torch
 import matplotlib.pyplot as plt
 import argparse
+import numpy as np
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 from model.mlp import NeuralODE
 from utils.loss import loss_function
 
-def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=False):
+def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=False, stability=False):
     # initialize model and optimizer
     model = NeuralODE(input_dim=1, output_dim=1, hidden_dims=[16, 16], activation=torch.nn.Tanh())
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
@@ -29,8 +30,8 @@ def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=Fals
         loss.backward()
         optimizer.step()
         
-        if epoch % 1000 == 0:
-            print(f"Epoch {epoch}, Loss: {loss.item():.4f}")
+        # if epoch % 1000 == 0:
+        #     print(f"Epoch {epoch}, Loss: {loss.item():.4f}")
 
     # visualization
     # get predictions
@@ -50,8 +51,22 @@ def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=Fals
         plt.legend()
         plt.grid(True)
         plt.savefig("./img/mlp.png")
-        plt.show()
+        # plt.show()
     
+    stability_str = ""
+    if stability:
+        stability_str = "_p"
+    
+    output_array = np.column_stack([x_eval, y_pred])
+    np.savetxt(
+        f'./outputs/points/mlp{stability_str}.csv',
+        output_array,
+        delimiter=',',
+        fmt='%.6f',
+        header='x,y0',
+        comments=''
+    )
+
     return x_eval, y_pred
 
 if __name__ == "__main__":
@@ -61,7 +76,15 @@ if __name__ == "__main__":
     parser.add_argument('y0_prime', type=float, help='Initial y\' value')
     parser.add_argument('--plot', action='store_true',
                       help='Enable plotting (disabled by default)')
+    parser.add_argument('--stability', action='store_true',
+                      help='Enable stability analysis (disabled by default)')
     
     args = parser.parse_args()
 
-    solve_mlp(args.x0, args.y0, args.y0_prime, plot=args.plot)
+    solve_mlp(
+        args.x0, 
+        args.y0, 
+        args.y0_prime, 
+        plot=args.plot,
+        stability=args.stability
+    )
