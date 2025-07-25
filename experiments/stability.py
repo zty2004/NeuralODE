@@ -28,13 +28,13 @@ def load_and_plot(method_name, output_dir="./outputs/points", img_dir="./img"):
     
     plt.xlabel('x')
     plt.ylabel('y')
-    plt.title(f'Comparison of {method_name.upper()} Methods')
+    plt.title(f'Stability of {method_name.upper()} Methods')
     plt.grid(True)
     plt.legend()
-    output_path = os.path.join(img_dir, f"{method_name}_comparison.png")
+    output_path = os.path.join(img_dir, f"{method_name}_stability.png")
     plt.savefig(output_path)
     plt.close()
-    print(f"Saved comparison plot to {output_path}")
+    print(f"Saved stability plot to {output_path}")
 
 if __name__ == "__main__":
     methods = ['ab', 'am', 'rk4', 'adaptive_rk', 'mlp']

@@ -102,10 +102,8 @@ def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
     x_all = np.array(x_bwd[::-1] + x_fwd[1:])
     y_all = np.array(y_bwd[::-1] + y_fwd[1:])
     
-    # Stability flag for filename
     stability_str = "_p" if stability else ""
     
-    # Plotting
     if plot:
         plt.figure(figsize=(10, 6), dpi=150)
         plt.plot(x_all, y_all[:, 0], label='y(x)', color='blue')
@@ -119,7 +117,6 @@ def solve_am(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
         plt.savefig("./img/am.png")
         plt.close()
     
-    # Save data (always save regardless of plot flag)
     output_array = np.column_stack([x_all, y_all])
     np.savetxt(
         f'./outputs/points/am{stability_str}.csv',

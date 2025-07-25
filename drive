@@ -4,7 +4,7 @@ OUTPUT_DIR="./outputs"
 PLOT_FLAG=""
 RATE_FLAG=""
 STABILITY_FLAG=""
-SOLVERS=("ab" "adaptive_rk" "am" "mlp" "rk4")
+SOLVERS=("rk4" "adaptive_rk" "ab" "am" "mlp")
 
 show_help() {
     echo "Usage: $0 x0 y0 y0_prime [OPTIONS]"
