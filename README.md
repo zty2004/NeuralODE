@@ -22,9 +22,10 @@ pip install -r requirements.txt
 
 ```shell
 chmod +x drive
-./drive --help             # get help
-./drive 2.0 0.5 0.2        # no plot
-./drive 2.0 0.5 0.2 --plot # plot
+./drive --help                                # get help
+./drive 2.0 0.5 0.2                           # just run
+./drive 2.0 0.5 0.2 --plot                    # plot
+./drive 2.0 0.5 0.2 --plot --rate --stability # plot, compare the efficiency, show stability
 ```
 
 ## Result
@@ -42,9 +43,11 @@ We choose 4 traditional methods
 
 comparing to NN (Neural Network).
 
+If `--stability` argument exists, then original data points and the perturbation data points will be stored in `./outputs/points`. The data points file with `_p` suffix represent the perturbation version. Then the `stability.py` will read the date from these points, and show the stabilities.
+
 ### Img
 
-You can see the plot in dir `img`.
+You can see the plot, efficiecncy comparison and stability results in dir `img`.
 
 ## Team
 
