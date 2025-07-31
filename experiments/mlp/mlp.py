@@ -50,7 +50,7 @@ def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=Fals
         plt.title('Numerical Solution by Neural Network(MLP)')
         plt.legend()
         plt.grid(True)
-        plt.savefig("./img/mlp.png")
+        plt.savefig("./img/mlp.pdf")
         # plt.show()
     
     stability_str = ""

@@ -79,7 +79,7 @@ def main(x0, y0, y0_prime, plot=False, stability=False):
         plt.title('Numerical Solution by Adaptive RK45')
         plt.grid(True)
         plt.legend()
-        plt.savefig("./img/adaptive_rk.png")
+        plt.savefig("./img/adaptive_rk.pdf")
         plt.close()
     
     # save data (always save regardless of plot flag)

@@ -35,7 +35,7 @@ def plot_execution_times(methods, times):
     plt.title('Execution Time Comparison of Different Methods')
     plt.grid(axis='y', linestyle='--', alpha=0.7)
     plt.tight_layout()
-    plt.savefig('./img/rate.png')
+    plt.savefig('./img/rate.pdf')
     plt.close()
 
 def main():

@@ -63,7 +63,7 @@ def solve_rk4(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, p
         plt.title('Numerical Solution by RK4')
         plt.grid(True)
         plt.legend()
-        plt.savefig("./img/rk4.png")
+        plt.savefig("./img/rk4.pdf")
         plt.close()
     
     # Save data (always save regardless of plot flag)

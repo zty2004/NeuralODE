@@ -31,7 +31,7 @@ def load_and_plot(method_name, output_dir="./outputs/points", img_dir="./img"):
     plt.title(f'Stability of {method_name.upper()} Methods')
     plt.grid(True)
     plt.legend()
-    output_path = os.path.join(img_dir, f"{method_name}_stability.png")
+    output_path = os.path.join(img_dir, f"{method_name}_stability.pdf")
     plt.savefig(output_path)
     plt.close()
     print(f"Saved stability plot to {output_path}")

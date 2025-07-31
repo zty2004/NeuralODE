@@ -86,7 +86,7 @@ def solve_ab(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
         plt.title('Numerical Solution by Adams-Bashforth')
         plt.grid(True)
         plt.legend()
-        plt.savefig("./img/ab.png")
+        plt.savefig("./img/ab.pdf")
         plt.close()
     
     output_array = np.column_stack([x_all, y_all])
