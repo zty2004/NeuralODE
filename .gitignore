@@ -165,3 +165,6 @@ outputs/
 
 # img
 img/
+
+# allow slides images
+!slides/img/
