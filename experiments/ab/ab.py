@@ -83,7 +83,7 @@ def solve_ab(x0, y0, y0_prime, h=0.05, x_forward_end=5.0, x_backward_end=1.0, pl
                    label=f'Initial Condition (x={x0}, y={y0}, y\'={y0_prime})', zorder=5)
         plt.xlabel('x')
         plt.ylabel('y')
-        plt.title('Numerical Solution by Adams-Bashforth')
+        plt.title('Numerical Solution by Adams-Bashforth', fontsize=16)
         plt.grid(True)
         plt.legend()
         plt.savefig("./img/ab.png")

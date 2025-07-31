@@ -76,7 +76,7 @@ def main(x0, y0, y0_prime, plot=False, stability=False):
         plt.scatter([x0], [y0], color='red', label=f'Initial Condition (x={x0}, y={y0}, y\'={y0_prime})', zorder=5)
         plt.xlabel('x')
         plt.ylabel('y')
-        plt.title('Numerical Solution by Adaptive RK45')
+        plt.title('Numerical Solution by Adaptive RK45', fontsize=16)
         plt.grid(True)
         plt.legend()
         plt.savefig("./img/adaptive_rk.png")
