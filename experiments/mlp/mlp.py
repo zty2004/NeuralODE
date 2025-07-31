@@ -10,7 +10,7 @@ from utils.loss import loss_function
 
 def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=False, stability=False):
     # initialize model and optimizer
-    model = NeuralODE(input_dim=1, output_dim=1, hidden_dims=[16, 16], activation=torch.nn.Tanh())
+    model = NeuralODE(input_dim=1, output_dim=1, hidden_dims=[16, 16], activation=torch.nn.SiLU())
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 
     # define initial condition
@@ -24,11 +24,16 @@ def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=Fals
     x_train = torch.linspace(x_backward_end, x_forward_end, 100, requires_grad=True).unsqueeze(1)
 
     # training loop
-    for epoch in range(10000):
+    while True:
         optimizer.zero_grad()
         loss = loss_function(model, x_train, initial_condition)
         loss.backward()
         optimizer.step()
+
+        print(f"Loss is {loss}")
+
+        if loss < 0.001 * y0:
+            break
         
         # if epoch % 1000 == 0:
         #     print(f"Epoch {epoch}, Loss: {loss.item():.4f}")
@@ -47,7 +52,7 @@ def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=Fals
         plt.xlabel('x')
         plt.ylabel('y')
         plt.xlim(x_backward_end, x_forward_end)
-        plt.title('Numerical Solution by Neural Network(MLP)')
+        plt.title('Numerical Solution by Neural Network(MLP)', fontsize=16)
         plt.legend()
         plt.grid(True)
         plt.savefig("./img/mlp.pdf")
