@@ -24,19 +24,19 @@ def solve_mlp(x0, y0, y0_prime, x_forward_end=5.0, x_backward_end=1.0, plot=Fals
     x_train = torch.linspace(x_backward_end, x_forward_end, 100, requires_grad=True).unsqueeze(1)
 
     # training loop
+    epoch = 0
     while True:
         optimizer.zero_grad()
         loss = loss_function(model, x_train, initial_condition)
         loss.backward()
         optimizer.step()
 
-        print(f"Loss is {loss}")
+        if epoch % 1000 == 0:
+            print(f"Epoch {epoch}, Loss: {loss.item():.4f}")
 
-        if loss < 0.001 * y0:
+        if loss < 0.0015 * y0:
             break
-        
-        # if epoch % 1000 == 0:
-        #     print(f"Epoch {epoch}, Loss: {loss.item():.4f}")
+        epoch += 1
 
     # visualization
     # get predictions
