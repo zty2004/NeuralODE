@@ -1,0 +1,594 @@
+\documentclass{beamer}
+
+\usepackage{focs-slides}
+\usepackage{makecell}
+\usepackage{subcaption}
+\usepackage{graphicx}
+
+\title{NeuralODE: Neural Network solves ODE}
+\author{Zhengjia Sun, Tianyou Zuo, Jingfan Tang}
+\date{Summer 2025}
+\course{MATH471}
+
+% bibliography file
+\addbibresource{project.bib}
+
+\definecolor{darkblue}{HTML}{6666dd} 
+\definecolor{darkslategray}{HTML}{2f4f4f} 
+%\colortheme{green!42!black}
+%\colortheme{orange!85!black}
+%\colortheme{darkblue}
+%\colortheme{pink!80!black}
+%\colortheme{orange!85!white!90!black}
+\colortheme{darkslategray}
+
+\begin{document}
+
+\maketitle
+
+% table of contents
+%\toc{enum}
+%\toc{mindmap}
+
+\section{Motivation}
+
+\begin{frame}{Importance of ODEs}
+
+Differential equations are fundamental tools in science and engineering to describe the behavior and dynamics of physical systems.
+
+\medskip
+
+\begin{example}
+Consider the problem of finding the radial vibration modes of a circular drumhead, modeled by the Bessel Equation:
+
+\begin{equation*}
+    x^2 \frac{\mathrm{d}^2 y}{\mathrm{d} x^2} + x \frac{\mathrm{d} y}{\mathrm{d} x} + k^2 x^2 y = 0, \quad 0 < x < a,
+\end{equation*}
+
+subject to boundary conditions representing a fixed drum edge:
+\[
+y(a) = 0, \quad \text{and } y(x) \text{ finite at } x=0.
+\]
+
+Here, \(y(x)\) is the radial displacement and \(k\) is the vibration wavenumber.
+\end{example}
+
+\end{frame}
+
+\begin{frame}{Challenges in Solving the Bessel Equation}
+
+\begin{itemize}
+    \item \textbf{Nonlinearity and Singularities} \\  
+    The equation contains terms like \(\frac{1}{x}\) which becomes singular at \(x=0\), requiring careful numerical treatment.
+    \item \textbf{Boundary Value Problem} \\  
+    Conditions specified at different points (e.g., \(y(a)=0\) and regularity at \(x=0\)) make direct initial value methods difficult to apply.
+    \item \textbf{Numerical Challenges of Traditional Methods} \\
+    Classical approaches like Runge-Kutta 4\textsuperscript{th} (RK4) require very small step sizes near singularities and fine-tuning, making them computationally expensive.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Neural Network may work}
+
+    \centering
+    \LARGE Neural Network may work! 
+    
+\end{frame}
+
+
+\section{Theoretical Justification}
+
+% \begin{frame}{Sample frame}
+
+% Bullet points:
+% \begin{itemize}
+% 	\item first element is in \R 
+% 	\item second is in \C
+% 	\item third is to show how to open and close ``quotes'' in \LaTeX
+% \end{itemize}
+
+% \medskip
+
+% Numbered list:
+% \begin{enumerate}
+% 	\item first 
+% 	\item second
+% 	\item last but not least, only label equations that are reused
+% \end{enumerate}
+
+% \end{frame}
+
+\begin{frame}{Goal}
+
+The aim of this section is to provide a mathematical explanation that feedforward neural networks (FNNS) can be applied to solve ordinary differential equations (ODEs). 
+
+\vspace{1em}
+
+Building on the foundational work of \cite{lagaris1998artificial}, we will demonstrate
+\begin{itemize}
+	\item How the ODE problem can be transferred to an
+ unconstrained optimization task.
+	\item  The mechanisms by which neural networks are capable
+ of approximating the solution.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{FNN}
+Let the input space be \( \mathbb{R}^n \) and the output space be \( \mathbb{R}^m \). A feedforward neural network (FNN) with \( L \) layers (excluding the input layer) can be mathematically represented as a composition of functions:
+\[
+    \hat{y}(x) = f^{(L)} \circ f^{(L-1)} \circ \cdots \circ f^{(1)}(x)
+\]
+
+Each layer function \( f^{(\ell)} \) is defined as:
+\[
+    f^{(\ell)}(x) = \sigma^{(\ell)}(W^{(\ell)} x + b^{(\ell)}), \quad \ell = 1, 2, \dots, L-1
+\]
+\[
+    f^{(L)}(x) = W^{(L)} x + b^{(L)} \quad
+\]
+
+\end{frame}
+
+\begin{frame}{FNN}
+    Where:
+\begin{itemize}
+    \item \( W^{(\ell)} \in \mathbb{R}^{d_{\ell} \times d_{\ell - 1}} \) is the weight matrix for the \( \ell \)-th layer,
+    \item \( b^{(\ell)} \in \mathbb{R}^{d_{\ell}} \) is the bias vector for the \( \ell \)-th layer,
+    \item \( \sigma^{(\ell)} \) is the activation function (e.g., ReLU, sigmoid, tanh),
+    \item \( d_0 = n \), \( d_L = m \) denote the input and output dimensions.
+\end{itemize}
+
+Hence, the FNN defines a parameterized, differentiable function \( \hat{y}(x; \theta) \), where \( \theta = \{ W^{(\ell)}, b^{(\ell)} \}_{\ell=1}^{L} \) are the trainable parameters of the network.
+\end{frame}
+
+
+\begin{frame}{Problem Formulation}
+We consider a general ODE defined as:
+\[
+    G(x, \Psi(x), \Psi'(x), \Psi''(x),\dots, \Psi^{(k)}(x)) = 0, \quad x \in D \subset \mathbb{R},
+\]
+subject to boundary or initial conditions:
+\[
+\Psi^{(j)}(x_j) = \alpha_j, \quad \text{for } j = 0, 1, \dots, k-1
+\]
+where \( \Psi^{(j)} \) denotes the \( j \)-th derivative of \( \Psi \), and \( x_j \in D \) are given points.
+
+Our goal is to construct a function \( \Psi(x) \) that satisfies both the differential equation and the prescribed conditions.
+
+\end{frame}
+
+\begin{frame}{Neural Network-Based Trial Solution}
+    To satisfy the boundary constraints by design, we construct a trial solution of the form:
+\[
+\Psi_t(x) = A(x) + F(x, N(x; \vec{p})),
+\]
+where:
+\begin{itemize}
+    \item \( A(x) \) is a pre-defined smooth function chosen to meet the boundary requirements.
+    \item \( N(x; \vec{p}) \) is a feedforward neural network parameterized by \( \vec{p} \), encompassing all trainable weights and biases($w_{ij}$,$u_{i}$,$v_{i}$).
+    \item \( F(x, N) \) is formulated such that \( F(x_{bc}, \cdot) = 0 \), ensuring that \( \Psi_t(x) \) respects boundary conditions.
+\end{itemize}
+This construction effectively transforms the originally constrained problem into one of unconstrained optimization.
+\end{frame}
+
+\begin{frame}{Residual Loss Formulation}
+    By discretizing the domain \( D \) into \( N \) collocation points \( \{x_i\}_{i=1}^N \), we define the residual at each point:
+\[
+    R_i(\vec{p}) = G(x_i, \Psi_t(x_i), \Psi'_t(x_i), \dots, \Psi^{(k)}_t(x_i)).
+\]
+The total loss is given by:
+\[
+    \mathcal{L}(\vec{p}) = \sum_{i=1}^{N} R_i^2(\vec{p}),
+\]
+which measures how well the trial function \( \Psi_t(x) \) satisfies the ODE across the domain.
+\end{frame}
+
+\begin{frame}{Derivative Computation}
+    Consider a single hidden layer neural network as:
+\[
+    N(x) = \sum_{i=1}^H v_i \sigma(w_i x + u_i),
+\]
+where \( \sigma(z) \) is a sigmoid activation, and \( \vec{p} = \{w_i, u_i, v_i\} \) denotes all trainable parameters. The \( k \)-th derivative of \( N(x) \) can be computed analytically as:
+\[
+    \frac{\mathrm{d}^k N}{\mathrm{d}x^k} = \sum_{i=1}^H v_i w_i^k \sigma^{(k)}(w_i x + u_i),
+\]
+with \( \sigma^{(k)} \) the \( k \)-th derivative of the activation function. This enables explicit computation of derivatives such as \( \Psi_t'(x) \) and \( \Psi_t''(x) \) needed for residual evaluation.
+\end{frame}
+
+\begin{frame}{Derivative Computation}
+  Using the chain rule, we compute gradients of the loss with respect to the network parameters:
+\[
+\frac{\partial \mathcal{L}}{\partial \vec{p}} = \sum_{i=1}^{N} 2 R_i(\vec{p}) \cdot \frac{\partial R_i}{\partial \vec{p}}.
+\]
+Since \( N(x) \) and its derivatives are smooth with respect to \( \vec{p} \), this expression is fully differentiable. Thus, we can apply standard gradient-based optimization techniques such as Adam, SGD, or BFGS to iteratively minimize the loss and train the network.
+\end{frame}
+
+\begin{frame}{Universal Approximation and Convergence}
+
+\begin{theorem}
+    Let \( f: \mathbb{R}^n \rightarrow \mathbb{R} \) be a continuous function defined on a compact subset \( K \subset \mathbb{R}^n \). Then, for any \( \varepsilon > 0 \), there exists a feedforward neural network \( \hat{f}(x) \) with a single hidden layer, a finite number of hidden units, and a non-constant, bounded, and continuous activation function \( \sigma \), such that:
+\[
+\left| f(x) - \hat{f}(x) \right| < \varepsilon \quad \text{for all } x \in K.
+\]
+\end{theorem}
+
+    The Universal Approximation Theorem ensures that a neural network with sufficient capacity (i.e., enough hidden units) can approximate any continuous function and its derivatives to arbitrary accuracy on compact domains. 
+\end{frame}
+
+\begin{frame}{Universal Approximation and Convergence}
+    
+    Therefore, for a sufficiently expressive network and enough collocation points, there exists a parameter set \( \vec{p}^* \) such that:
+\[
+R_i(\vec{p}^*) \approx 0 \quad \forall i.
+\]
+This implies that:
+\[
+ \Psi_t^{(j)}(x_i) \approx \Psi^{(j)}(x_i),\quad \text{for } j = 0, 1, \dots, k-1   
+\]
+and the approximation holds beyond the collocation points by virtue of the smoothness of \( \Psi_t(x) \).
+\end{frame}
+
+% \section{Second section}
+
+% \begin{frame}{Typesetting math content}
+		
+% \begin{theorem}
+% 		If $\sigma$ and $\tau$ are two permutations of $\llbracket 1,n\rrbracket$, then $\varepsilon (\sigma\tau)=\varepsilon(\sigma)\varepsilon(\tau)$, and $\varepsilon$ is a group homomorphism from $\mathcal S_n$ to $(\{-1,1\},\times)$.
+% \end{theorem}
+
+% \begin{proof}
+% 	For $A=(a_{i,j})_{1\le i,j\le n}$, $\det A$ is often denoted
+% 	\[
+% 		\det A = 
+% 		\begin{vmatrix}
+% 			a_{1,1} & \cdots & a_{1,j} & \cdots & a_{1,n}\\
+% 			\vdots  &        & \vdots  &        & \vdots\\
+% 			a_{i,1} & \cdots & a_{i,j} & \cdots & a_{i,n}\\
+% 			\vdots  &        & \vdots  &        & \vdots\\
+% 			a_{n,1} & \cdots & a_{n,j} & \cdots & a_{n,n}\\
+% 		\end{vmatrix}.
+% 	\]
+
+% \end{proof}
+
+% \end{frame}
+
+% \begin{frame}{Include a picture}
+
+% \begin{columns}[T,onlytextwidth]
+
+% 	\column{.4\halfwidth}
+	
+% 	\centering
+% 	\includegraphics[width=\columnwidth]{course}
+
+% 	\column{1.6\halfwidth}
+
+% 	\begin{example}
+
+%     Two columns aligned to the top with a picture on the left and a citation.~\autocite{ece475}
+	
+%   \end{example}
+
+% \end{columns}
+		
+% \end{frame}
+
+\section{Application}
+
+\begin{frame}{Experiment Goal}
+
+Let’s revisit the Bessel Equation introduced earlier with given Initial Condition:  
+\[
+    x^2\frac{\mathrm{d}^2y}{\mathrm{d}x^2}+x\frac{\mathrm{d}y}{\mathrm{d}x}+x^2y=0,\quad y(2.0)=0.5,\quad y'(2.0)=0.2.
+\]
+
+\bigskip
+Our goal is to:
+\begin{itemize}
+    \item Apply an MLP (Multi-Layer Perceptron) to solve this Initial Value Problem (IVP) within \(x\in\left[1,5\right]\).
+    \item Compare the performance (efficiency, accuracy and stability) of the neural network method with classical numerical solvers, such as Runge-Kutta 4\textsuperscript{th} order method (RK4), adaptive Runge-Kutta method (Adaptive RK), Adams-Bashforth (AB) and Adams-Moulton(AM).
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{MLP and FNN}
+
+\begin{itemize}
+    \item \textbf{FNN}: A broad class of neural networks where information flows in one direction with no cycles.
+    \item \textbf{MLP}: A specific type of FNN that has at least one hidden layer and uses non-linear activation functions.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Implementation of RK4 Method}
+
+\begin{itemize}
+    \item To apply RK4 method, we rewrite the 2\textsuperscript{nd} order ODE as a 1\textsuperscript{st} order system as below.
+    \[
+        \label{ode system}
+        \frac{\mathrm{d}}{\mathrm{d}x} 
+        \begin{bmatrix}
+        y_1 \\
+        y_2
+        \end{bmatrix}
+        =
+        \begin{bmatrix}
+        y_2 \\
+        - \dfrac{1}{x} y_2 - y_1
+        \end{bmatrix}
+        \quad \text{with } y_1 = y, \quad y_2 = \dfrac{\mathrm{d}y}{\mathrm{d}x}.
+    \]
+
+    \item We solve this system using RK4 method both forward (from \(x = 2 \to 5\)) and backward (from \(x = 2 \to 1\)) with step size \(h = 0.05\).
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Implementation of Adaptive RK Method}
+
+\begin{itemize}
+    \item We use the same ODE system as the one used in RK4.
+    \item We use 5\textsuperscript{th} and 4\textsuperscript{th} order RK formulas to estimate the local error.
+    \item Step size \(h\) is default to be \(0.05\).
+    \item \(h\) is increased or decreased to maintain a target error tolerance (\(\text{tol} = 10^{-6}\)).
+    \item We apply the method both forward (\(x = 2 \to 5\)) and backward (\(x = 2 \to 1\)).
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Implementation of Adams-Bashforth}
+
+\begin{itemize}
+    \item We use the same ODE system as the one used in RK4 
+    $\mathbf{y} = \begin{bmatrix}
+        y_1\\
+        y_2\\
+    \end{bmatrix}$.
+    \item We use 4\textsuperscript{th} order Adams-Bashforth formulas to estimate the local error.
+    \item We use RK4 to calculate the initial values of $f_0, f_1, f_2, f_3$.
+    \item Step size \(h\) is default to be \(0.05\).
+    \item We apply the method both forward (\(x = 2 \to 5\)) and backward (\(x = 2 \to 1\)).
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Implementation of Adams-Moulton}
+
+\begin{itemize}
+    \item We use the same ODE system as the one used in RK4.
+    \item We use 4\textsuperscript{th} order Adams-Bashforth formulas to predict.
+    \item We use Adams-Moulton formulas to correct the answer.
+    \item The corrector utilizes Newton's Method to solve 
+        $
+        \mathbf{y}^{(k+1)}=\begin{bmatrix}
+        y_1^{(k+1)} \\
+        y_2^{(k+1)}
+        \end{bmatrix}
+        $.
+    \item Step size \(h\) is default to be \(0.05\).
+    \item We apply the method both forward (\(x = 2 \to 5\)) and backward (\(x = 2 \to 1\)).
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Implementation of Neural Network}
+
+\begin{itemize}
+    \item The network consists of:
+    \begin{itemize}
+        \item 1 input layer with 1 neuron,
+        \item 2 hidden layers with 16 neurons each,
+        \item 1 output layer with 1 neuron.
+    \end{itemize}
+    
+    \item The activation function used in the hidden layers is the hyperbolic tangent (\(\tanh\)).
+
+    \item The residual is defined as:
+    \[
+        \mathcal{R}(x; \theta) = x^2 \frac{d^2\hat{y}}{dx^2} + x \frac{d\hat{y}}{dx} + x^2 \hat{y}(x)
+    \]
+
+    \item The loss function combines the residual and initial conditions:
+    \[
+        \mathcal{L}(\theta) = \frac{1}{N} \sum_{i=1}^{N} \left[ \mathcal{R}(x_i; \theta) \right]^2 
+        + \underbrace{\left( \hat{y}(x_0) - y_0 \right)^2}_{\text{initial condition on } y} 
+        + \underbrace{\left( \frac{d\hat{y}}{dx}(x_0) - y_0' \right)^2}_{\text{initial condition on } y'}
+    \]
+
+    \item Training stops when the total loss satisfies \(\mathcal{L}(\theta) < 10^{-3} \cdot y_0\).
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{Results}
+    Initial values are \(x_0 = 2, y(x_0) = 0.5, y'(x_0) = 0.2\)
+    \begin{table}[h]
+        \centering
+        \caption{Execution Time of Different Methods}
+        \label{tab:execution_time}
+        \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Method} & \textbf{Execution Time (s)} \\ \hline
+        Runge-Kutta4 & 2.749 \\ \hline
+        Adaptive RK & 1.477 \\ \hline
+        Adams-Bashforth & 1.524 \\ \hline
+        Adams-Moulton & 1.521 \\ \hline
+        Neural Network & 16.829 \\ \hline
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Results of traditional methods}
+    \begin{figure}[htbp]
+        \centering
+        \begin{subfigure}{0.48\textwidth}
+            \includegraphics[width=\linewidth]{img/rk4.pdf}
+            \caption{RK4}
+            \label{fig:rk4}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.48\textwidth}
+            \includegraphics[width=\linewidth]{img/adaptive_rk.pdf}
+            \caption{Adaptive RK}
+            \label{fig:ark}
+        \end{subfigure}
+
+        \vspace{0.3cm}
+        \begin{subfigure}{0.48\textwidth}
+            \includegraphics[width=\linewidth]{img/ab.pdf}
+            \caption{Adams-Bashforth}
+            \label{fig:ab}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.48\textwidth}
+            \includegraphics[width=\linewidth]{img/am.pdf}
+            \caption{Adams-Moulton}
+            \label{fig:am}
+        \end{subfigure}
+
+        \caption{Results of RK4, Adaptive RK, Adams-Bashforth, Adams-Moulton}
+        \label{fig:res1}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Result of Neural Network}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\linewidth]{img/mlp.pdf}
+        \caption{Result of Neural Network}
+        \label{fig:mlp}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Results}
+    \centering
+    \textbf{CODE!!!}
+
+    Initial values are \(x_0 = 2, y(x_0) = 100 ,y'(x_0) = 0.2\)
+\end{frame}
+
+\begin{frame}{Results}
+    Remarks
+    \begin{itemize}
+        \item All the results are under the same accuracy.
+        \item Adaptive RK is the fastest.
+        \item Adams-Bashforth, Adams-Moulton is faster than RK4.
+        \item The result of NN is (nearly) the same as the results of the traditional methods. 
+        \item NN can solve ODE very well.
+        \item However, NN is the slowest.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Stabilities}
+    Initial values are \(x_0 = 2, y(x_0) = 0.5, y'(x_0) = 0.2\)
+    The error is defined as $e = ||f-\tilde{f}||_{\infty} \approx \max\limits_{i \in \{0, 1, ..., n\}}|f_i - \tilde{f_i}|$ where $\tilde{f}$ is the perturbed function and $i$ is the index of the data points.
+    \begin{table}[h]
+        \centering
+        \caption{Errors of Different Methods}
+        \label{tab:error}
+        \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Method} & \textbf{Error} \\ \hline
+        Runge-Kutta4 &  0.000518\\ \hline
+        Adaptive RK &  0.000518\\ \hline
+        Adams-Bashforth &  0.000518\\ \hline
+        Adams-Moulton &  0.000518\\ \hline
+        Neural Network &  0.001054\\ \hline
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Stability of RK4}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\linewidth]{img/rk4_stability.pdf}
+        \caption{Stability of RK4}
+        \label{fig:rk4_sta}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Stability of Adaptive RK}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\linewidth]{img/adaptive_rk_stability.pdf}
+        \caption{Stability of Adaptive RK}
+        \label{fig:ark_sta}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Stability of Adams-Bashforth}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\linewidth]{img/ab_stability.pdf}
+        \caption{Stability of Adams-Bashforth}
+        \label{fig:ab_sta}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Stability of Adams-Moulton}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\linewidth]{img/am_stability.pdf}
+        \caption{Stability of Adams-Moulton}
+        \label{fig:am_sta}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Stability of Neural Network}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=\linewidth]{img/mlp_stability.pdf}
+        \caption{Stability of Neural Network}
+        \label{fig:mlp_sta}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{Stability}
+    \centering 
+    \textbf{CODE!!!}
+    
+    Initial values are \(x_0 = 2, y(x_0) = 100 ,y'(x_0) = 0.2\)
+\end{frame}
+
+\begin{frame}{Stability}
+    Remarks
+    \begin{itemize}
+        \item All the results are under the same accuracy.
+        \item Traditional methods have similar errors.
+        \item NN has larger error.
+    \end{itemize}
+\end{frame}
+
+\section{Discussion}
+
+\begin{frame}{Discussion}
+    \begin{itemize}
+        \item Our experiment demonstrates that a simple neural network can solve ODEs.
+        \item The stability of the neural network is suboptimal due to the absence of physical constraints during training.
+        \begin{itemize}
+            \item Physics-Informed Neural Networks (PINNs) address this limitation by incorporating physical constraints into the loss function.
+        \end{itemize}
+        \item Simple neural networks struggle with stiff ODEs, often encountering issues like gradient explosion or vanishing gradients.
+        \begin{itemize}
+            \item Potential way to solve this problem is to use proper activation functions (like SiLU).
+        \end{itemize}
+    \end{itemize}
+\end{frame}
+
+
+\section{Bibliography}
+
+\begin{frame}[allowframebreaks]{References}
+
+\printbibliography[heading=none]
+
+\end{frame}
+
+
+\thankframe
+
+\end{document}
